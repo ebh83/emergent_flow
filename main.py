@@ -67,6 +67,8 @@ class FlowConfig:
     particle_count: int = 3000
     color_mode: str = "aurora"  # aurora, fire, ocean, cosmic
     turbulence: float = 1.0
+    mouse_strength: float = 2.0  # How strongly particles are attracted to cursor
+    mouse_radius: float = 200.0  # How far the cursor influence reaches
 
 class ColorPalette:
     """Dynamic color harmony generator"""
@@ -304,6 +306,14 @@ async def root():
             <label>Density</label>
             <input type="range" id="density" min="1000" max="8000" step="500" value="3000">
         </div>
+        <div class="slider-container">
+            <label>Attraction</label>
+            <input type="range" id="attraction" min="0.5" max="8" step="0.5" value="2">
+        </div>
+        <div class="slider-container">
+            <label>Reach</label>
+            <input type="range" id="reach" min="50" max="500" step="25" value="200">
+        </div>
     </div>
 
     <script>
@@ -319,7 +329,9 @@ async def root():
             time_scale: 0.0005,
             particle_count: 3000,
             color_mode: 'aurora',
-            turbulence: 1.0
+            turbulence: 1.0,
+            mouse_strength: 2.0,
+            mouse_radius: 200
         };
         let colors = [];
         let frameCount = 0;
@@ -414,15 +426,15 @@ async def root():
                     this.y * config.noise_scale * config.turbulence + time
                 ) * Math.PI * 4;
                 
-                // Mouse influence
+                // Mouse influence with configurable strength and radius
                 const dx = mouse.x - this.x;
                 const dy = mouse.y - this.y;
                 const dist = Math.sqrt(dx * dx + dy * dy);
-                const mouseForce = Math.max(0, 1 - dist / 200) * mouse.influence;
+                const mouseForce = Math.max(0, 1 - dist / config.mouse_radius) * mouse.influence;
                 
-                // Apply forces
-                this.vx += Math.cos(angle) * 0.5 + (dx / dist || 0) * mouseForce * 2;
-                this.vy += Math.sin(angle) * 0.5 + (dy / dist || 0) * mouseForce * 2;
+                // Apply forces with configurable attraction strength
+                this.vx += Math.cos(angle) * 0.5 + (dx / dist || 0) * mouseForce * config.mouse_strength;
+                this.vy += Math.sin(angle) * 0.5 + (dy / dist || 0) * mouseForce * config.mouse_strength;
                 
                 // Damping
                 this.vx *= 0.95;
@@ -541,6 +553,14 @@ async def root():
             initParticles();
         });
         
+        document.getElementById('attraction').addEventListener('input', (e) => {
+            config.mouse_strength = parseFloat(e.target.value);
+        });
+        
+        document.getElementById('reach').addEventListener('input', (e) => {
+            config.mouse_radius = parseInt(e.target.value);
+        });
+        
         // Initialize
         resize();
         initParticles();
@@ -554,3 +574,4 @@ async def root():
 @app.get("/api/health")
 async def health():
     return {"status": "healthy", "version": "1.0.0"}
+    
